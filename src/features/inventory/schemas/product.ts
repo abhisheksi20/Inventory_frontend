@@ -152,6 +152,7 @@ export const importEventSchema = z.object({
   job_id: identifier,
   status: z.enum(["completed", "failed"]),
   created_count: z.number().int().nonnegative(),
+  skipped_count: z.number().int().nonnegative().optional().default(0),
   message: z.string().nullable().optional(),
 });
 

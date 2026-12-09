@@ -103,7 +103,12 @@ export function ProductList({ query }: { query: ProductListQuery }) {
     try {
       const result = await importProducts(file);
       await queryClient.invalidateQueries({ queryKey: ["inventory", "products"] });
-      setImportMessage(`Imported ${result.created_count} products.`);
+      const skipped = result.skipped_count ?? 0;
+      setImportMessage(
+        skipped > 0
+          ? `Imported ${result.created_count} products. Skipped ${skipped} already in inventory.`
+          : `Imported ${result.created_count} products.`,
+      );
     } catch (error) {
       setImportFailed(true);
       setImportMessage(error instanceof ApiError ? error.message : "Spreadsheet import failed.");
