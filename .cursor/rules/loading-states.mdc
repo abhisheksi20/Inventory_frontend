@@ -1,0 +1,21 @@
+---
+description: Use skeletons for content that is loading and a spinner on buttons that are waiting
+globs: src/**/*.tsx
+alwaysApply: true
+---
+
+# Loading states
+
+A page, table, list, or form that is still loading uses a skeleton from `@/components/ui/skeleton`: `TableSkeleton`, `ListSkeleton`, `FormSkeleton`, or `CardsSkeleton`. Give it `aria-busy` and an `aria-label`. Do not replace that content with a “Loading …” sentence.
+
+A `Button` that is waiting on an action takes the `loading` prop. That disables the button and shows `Spinner` while the label stays. Do not change the label to “Saving” or “Importing”.
+
+A control that is not a `Button` — a file label, a drop zone, or a search result — shows `Spinner` from `@/components/ui/spinner` while it waits.
+
+```tsx
+{products.isPending ? <TableSkeleton label="Loading products" /> : null}
+
+<Button type="submit" loading={save.isPending}>
+  Save product
+</Button>
+```
