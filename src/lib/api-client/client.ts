@@ -15,9 +15,12 @@ export async function apiGet(path: string, init?: Pick<RequestInit, "signal">): 
   return request(path, init ?? {});
 }
 
-export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
+export async function apiGetBlob(
+  path: string,
+  init?: { accept?: string },
+): Promise<{ blob: Blob; filename: string | null }> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { Accept: "application/pdf" },
+    headers: { Accept: init?.accept ?? "application/pdf" },
     cache: "no-store",
   });
   if (!response.ok) {

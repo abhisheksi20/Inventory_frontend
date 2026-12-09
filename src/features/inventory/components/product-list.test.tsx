@@ -29,6 +29,8 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/features/inventory/api/inventory.api", () => ({
   listProducts: vi.fn(),
+  downloadProductImportSample: vi.fn(),
+  importProducts: vi.fn(),
 }));
 
 const query: ProductListQuery = {
@@ -63,6 +65,7 @@ test("shows an empty state when the inventory has no products", async () => {
   renderList();
 
   expect(await screen.findByText("No products found")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Download sample" })).toBeInTheDocument();
 });
 
 test("renders products returned by the inventory API", async () => {

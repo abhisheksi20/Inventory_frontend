@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  Download,
   FileSpreadsheet,
   ScanLine,
   ImageOff,
@@ -36,7 +37,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { importProducts } from "@/features/inventory/api/inventory.api";
+import {
+  downloadProductImportSample,
+  importProducts,
+} from "@/features/inventory/api/inventory.api";
 import { useProductList } from "@/features/inventory/api/inventory.queries";
 import type { Product, ProductListQuery } from "@/features/inventory/schemas/product";
 import { decimalLessOrEqual, formatDecimal } from "@/features/inventory/utils/decimal";
@@ -53,6 +57,7 @@ export function ProductList({ query }: { query: ProductListQuery }) {
   const [search, setSearch] = useState(query.search ?? "");
   const debouncedSearch = useDebouncedValue(search, 300);
   const [importing, setImporting] = useState(false);
+  const [downloadingSample, setDownloadingSample] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [importFailed, setImportFailed] = useState(false);
   const products = useProductList(query);
@@ -63,6 +68,27 @@ export function ProductList({ query }: { query: ProductListQuery }) {
 
   function push(next: ProductListQuery) {
     router.replace(`/inventory?${productQueryToSearchParams(next)}`);
+  }
+
+  async function onDownloadSample() {
+    setDownloadingSample(true);
+    setImportMessage(null);
+    setImportFailed(false);
+    try {
+      const file = await downloadProductImportSample();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file.blob);
+      link.download = file.filename ?? "product-import-sample.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (error) {
+      setImportFailed(true);
+      setImportMessage(
+        error instanceof ApiError ? error.message : "Could not download the import sample.",
+      );
+    } finally {
+      setDownloadingSample(false);
+    }
   }
 
   async function onImport(event: ChangeEvent<HTMLInputElement>) {
@@ -123,6 +149,15 @@ export function ProductList({ query }: { query: ProductListQuery }) {
               <ScanLine />
               Read a bill
             </Link>
+            <Button
+              type="button"
+              variant="outline"
+              loading={downloadingSample}
+              onClick={() => void onDownloadSample()}
+            >
+              <Download />
+              Download sample
+            </Button>
             <label
               className={cn(
                 buttonVariants(),

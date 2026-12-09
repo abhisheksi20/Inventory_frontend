@@ -1,6 +1,14 @@
 import { z, ZodError } from "zod";
 
-import { ApiError, apiGet, apiPost, apiPostForm, apiPut, apiUrl } from "@/lib/api-client/client";
+import {
+  ApiError,
+  apiGet,
+  apiGetBlob,
+  apiPost,
+  apiPostForm,
+  apiPut,
+  apiUrl,
+} from "@/lib/api-client/client";
 import {
   categoryListSchema,
   categorySchema,
@@ -141,6 +149,13 @@ export async function confirmDocument(
   return documentResultSchema.parse(
     await apiPost("/api/v1/inventory/documents/confirm", { rows }),
   );
+}
+
+export async function downloadProductImportSample(): Promise<{
+  blob: Blob;
+  filename: string | null;
+}> {
+  return apiGetBlob("/api/v1/inventory/imports/sample", { accept: "text/csv" });
 }
 
 export async function importProducts(file: File): Promise<ImportEvent> {
