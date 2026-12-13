@@ -27,6 +27,7 @@ import {
   type PurchaseList,
   type SellerProfile,
   type Supplier,
+  type SupplierList,
 } from "@/features/billing/schemas/billing";
 import { ApiError, apiGet, apiGetBlob, apiPost, apiPut } from "@/lib/api-client/client";
 
@@ -61,8 +62,16 @@ export async function listCustomers(): Promise<CustomerList> {
   return parse(customerListSchema, await apiGet("/api/v1/billing/customers"), "Customers");
 }
 
-export async function searchCustomers(query: string, signal?: AbortSignal): Promise<CustomerList> {
+export async function searchCustomers(
+  query: string,
+  paging?: { offset: number; limit?: number },
+  signal?: AbortSignal,
+): Promise<CustomerList> {
   const params = new URLSearchParams({ q: query });
+  if (paging) {
+    params.set("offset", String(paging.offset));
+    params.set("limit", String(paging.limit ?? 20));
+  }
   return parse(
     customerListSchema,
     await apiGet(`/api/v1/billing/customers?${params.toString()}`, { signal }),
@@ -183,9 +192,14 @@ export async function listSuppliers(): Promise<{ data: Supplier[] }> {
 
 export async function searchSuppliers(
   query: string,
+  paging?: { offset: number; limit?: number },
   signal?: AbortSignal,
-): Promise<{ data: Supplier[] }> {
+): Promise<SupplierList> {
   const params = new URLSearchParams({ q: query });
+  if (paging) {
+    params.set("offset", String(paging.offset));
+    params.set("limit", String(paging.limit ?? 20));
+  }
   return parse(
     supplierListSchema,
     await apiGet(`/api/v1/billing/suppliers?${params.toString()}`, { signal }),

@@ -16,9 +16,12 @@ import {
   confirmPurchase,
   getPurchase,
   savePurchase,
-  searchSuppliers,
 } from "@/features/billing/api/billing.api";
+import { useSupplierSearch } from "@/features/billing/api/billing.queries";
 import type { Purchase, Supplier } from "@/features/billing/schemas/billing";
+import { PopoverSearchFooter } from "@/components/ui/popover-search-footer";
+import { usePopoverLoadMore } from "@/lib/hooks/use-popover-load-more";
+import { flattenPagedData } from "@/lib/utils/infinite-query";
 import { useProductList } from "@/features/inventory/api/inventory.queries";
 import { formatDecimal } from "@/features/inventory/utils/decimal";
 import { ApiError } from "@/lib/api-client/client";
@@ -73,11 +76,17 @@ function PurchaseDraft({ purchase }: { purchase: Purchase | null }) {
   );
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
-  const matches = useQuery({
-    queryKey: ["billing", "suppliers", "search", deferred.trim()],
-    queryFn: ({ signal }) => searchSuppliers(deferred.trim(), signal),
-    enabled: deferred.trim().length > 0,
-  });
+  const supplierSearch = useSupplierSearch(deferred);
+  const supplierMatches = flattenPagedData(supplierSearch.data?.pages);
+  const supplierScroll = usePopoverLoadMore(
+    supplierSearch.hasNextPage ?? false,
+    supplierSearch.isFetchingNextPage,
+    () => {
+      if (supplierSearch.hasNextPage && !supplierSearch.isFetchingNextPage) {
+        void supplierSearch.fetchNextPage();
+      }
+    },
+  );
   const [lines, setLines] = useState<DraftLine[]>(
     purchase && purchase.lines.length > 0
       ? purchase.lines.map((line) => ({
@@ -162,7 +171,7 @@ function PurchaseDraft({ purchase }: { purchase: Purchase | null }) {
               <PopoverAnchor asChild>
                 <SearchInput
                   value={query}
-                  loading={matches.isFetching}
+                  loading={supplierSearch.isFetching && !supplierSearch.isFetchingNextPage}
                   onChange={(event) => setQuery(event.target.value)}
                   onClear={() => setQuery("")}
                   placeholder="Name, phone, or GSTIN"
@@ -175,26 +184,41 @@ function PurchaseDraft({ purchase }: { purchase: Purchase | null }) {
                 className="w-[var(--radix-popover-trigger-width)] p-1"
                 onOpenAutoFocus={(event) => event.preventDefault()}
               >
-                {matches.isFetching && (matches.data?.data.length ?? 0) === 0 ? (
+                {supplierSearch.isFetching &&
+                !supplierSearch.isFetchingNextPage &&
+                supplierMatches.length === 0 ? (
                   <p className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
                     <Spinner />
                     Searching
                   </p>
                 ) : null}
-                {(matches.data?.data ?? []).map((supplier) => (
-                  <button
-                    key={supplier.id}
-                    type="button"
-                    className="w-full rounded-none px-2 py-1.5 text-left text-sm hover:bg-muted"
-                    onClick={() => {
-                      setPicked(supplier);
-                      setQuery("");
-                    }}
-                  >
-                    {supplier.name}
-                    {supplier.phone ? ` · ${supplier.phone}` : ""}
-                  </button>
-                ))}
+                {supplierMatches.length === 0 &&
+                !supplierSearch.isFetching &&
+                query.trim().length > 0 ? (
+                  <p className="px-2 py-1.5 text-sm text-muted-foreground">
+                    No suppliers match that search.
+                  </p>
+                ) : null}
+                <div className="max-h-64 overflow-y-auto" onScroll={supplierScroll}>
+                  {supplierMatches.map((supplier) => (
+                    <button
+                      key={supplier.id}
+                      type="button"
+                      className="w-full rounded-none px-2 py-1.5 text-left text-sm hover:bg-muted"
+                      onClick={() => {
+                        setPicked(supplier);
+                        setQuery("");
+                      }}
+                    >
+                      {supplier.name}
+                      {supplier.phone ? ` · ${supplier.phone}` : ""}
+                    </button>
+                  ))}
+                  <PopoverSearchFooter
+                    hasMore={supplierSearch.hasNextPage ?? false}
+                    loadingMore={supplierSearch.isFetchingNextPage}
+                  />
+                </div>
               </PopoverContent>
             </Popover>
             {picked ? <p className="text-sm font-medium">{picked.name}</p> : null}

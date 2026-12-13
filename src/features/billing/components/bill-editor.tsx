@@ -22,13 +22,21 @@ import {
   useProfile,
 } from "@/features/billing/api/billing.queries";
 import {
+  billItemActionBarClass,
+  billItemCheckboxClass,
+} from "@/features/billing/components/bill-editor-styles";
+import {
   BillTotalsBreakdown,
   billPreviewFromBill,
   emptyBillPreview,
 } from "@/features/billing/components/bill-totals-breakdown";
+import { ProductSearchResults } from "@/features/billing/components/product-search-results";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import type { Bill, Customer } from "@/features/billing/schemas/billing";
-import { useProductList } from "@/features/inventory/api/inventory.queries";
+import { useInfiniteProductSearch } from "@/features/inventory/api/inventory.queries";
+import { usePopoverLoadMore } from "@/lib/hooks/use-popover-load-more";
+import { flattenPagedData } from "@/lib/utils/infinite-query";
+import { PopoverSearchFooter } from "@/components/ui/popover-search-footer";
 import type { Product } from "@/features/inventory/schemas/product";
 import { formatDecimal } from "@/features/inventory/utils/decimal";
 import { cn } from "cn";
@@ -40,11 +48,7 @@ const cardClass = "grid gap-3 rounded-none border border-border bg-white p-5 sha
 const sectionHeadingClass = "text-base font-semibold text-brand-blue";
 const billItemRowGrid =
   "grid min-w-[40rem] grid-cols-[2.5rem_minmax(0,1fr)_5.5rem_6.5rem_2.5rem] items-center gap-3";
-const billItemCheckboxClass =
-  "size-4 shrink-0 rounded-none border border-foreground/25 bg-card accent-foreground";
 const billItemCardClass = "rounded-none border border-foreground/15 bg-card";
-const billItemActionBarClass =
-  "flex min-h-10 w-full flex-wrap items-center justify-between gap-3 px-1";
 
 type DraftLine = {
   key: string;
@@ -95,17 +99,7 @@ function BillDraft({ bill }: { bill: Bill | null }) {
   const customerSearch = useCustomerSearch(deferredQuery);
   const [productQuery, setProductQuery] = useState("");
   const deferredProductQuery = useDeferredValue(productQuery);
-  const productSearch = useProductList(
-    {
-      page: 1,
-      page_size: 20,
-      status: "active",
-      sort_by: "name",
-      sort_order: "asc",
-      search: deferredProductQuery.trim() || undefined,
-    },
-    { enabled: deferredProductQuery.trim().length > 0 },
-  );
+  const productSearch = useInfiniteProductSearch(deferredProductQuery);
   const [pickedProductIds, setPickedProductIds] = useState<Set<string>>(() => new Set());
   const [selectedLineKeys, setSelectedLineKeys] = useState<Set<string>>(() => new Set());
   const [lines, setLines] = useState<DraftLine[]>(() => linesFromBill(bill));
@@ -114,9 +108,10 @@ function BillDraft({ bill }: { bill: Bill | null }) {
   const [busy, setBusy] = useState<null | "save" | "approve" | "cancel" | "pdf">(null);
   const [saveDraftForCustomerOpen, setSaveDraftForCustomerOpen] = useState(false);
   const issued = saved !== null && saved.status !== "draft";
-  const productMatches = productSearch.data?.data ?? [];
+  const productMatches = flattenPagedData(productSearch.data?.pages);
   const productSearchLoading =
     productSearch.isFetching &&
+    !productSearch.isFetchingNextPage &&
     deferredProductQuery.trim() === productQuery.trim() &&
     productQuery.trim().length > 0;
   const customerIdFromUrl = searchParams.get("customerId");
@@ -428,7 +423,7 @@ function BillDraft({ bill }: { bill: Bill | null }) {
           <PopoverAnchor asChild>
             <SearchInput
               value={customerQuery}
-              loading={customerSearch.isFetching}
+              loading={customerSearch.isFetching && !customerSearch.isFetchingNextPage}
               onChange={(event) => setCustomerQuery(event.target.value)}
               onClear={() => setCustomerQuery("")}
               placeholder="Name, phone, state, or GSTIN"
@@ -443,8 +438,15 @@ function BillDraft({ bill }: { bill: Bill | null }) {
           >
             <CustomerResults
               query={customerQuery.trim()}
-              matches={customerSearch.data?.data ?? []}
-              searching={customerSearch.isFetching}
+              matches={flattenPagedData(customerSearch.data?.pages)}
+              searching={customerSearch.isFetching && !customerSearch.isFetchingNextPage}
+              hasMore={customerSearch.hasNextPage ?? false}
+              loadingMore={customerSearch.isFetchingNextPage}
+              onLoadMore={() => {
+                if (customerSearch.hasNextPage && !customerSearch.isFetchingNextPage) {
+                  void customerSearch.fetchNextPage();
+                }
+              }}
               onSelect={(customer) => {
                 setPicked(customer);
                 setCustomerQuery("");
@@ -503,7 +505,14 @@ function BillDraft({ bill }: { bill: Bill | null }) {
             <ProductSearchResults
               query={productQuery.trim()}
               matches={productMatches}
-              searching={productSearch.isFetching}
+              searching={productSearchLoading}
+              hasMore={productSearch.hasNextPage ?? false}
+              loadingMore={productSearch.isFetchingNextPage}
+              onLoadMore={() => {
+                if (productSearch.hasNextPage && !productSearch.isFetchingNextPage) {
+                  void productSearch.fetchNextPage();
+                }
+              }}
               pickedIds={pickedProductIds}
               onTogglePick={toggleProductPick}
               onAdd={() => addPickedProductsToBill()}
@@ -753,118 +762,26 @@ function BillSheet({ bill }: { bill: Bill }) {
   );
 }
 
-function ProductSearchResults({
-  query,
-  matches,
-  searching,
-  pickedIds,
-  onTogglePick,
-  onAdd,
-  onClearPick,
-}: {
-  query: string;
-  matches: Product[];
-  searching: boolean;
-  pickedIds: Set<string>;
-  onTogglePick: (productId: string) => void;
-  onAdd: () => void;
-  onClearPick: () => void;
-}) {
-  if (!query) {
-    return null;
-  }
-  if (searching && matches.length === 0) {
-    return (
-      <p className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
-        <Spinner />
-        Searching
-      </p>
-    );
-  }
-  if (matches.length === 0) {
-    return (
-      <p className="px-3 py-2 text-sm text-muted-foreground">No products match that search.</p>
-    );
-  }
-
-  const pickCount = pickedIds.size;
-
-  return (
-    <div className="grid gap-0">
-      <ul className="grid max-h-64 gap-1.5 overflow-y-auto p-2">
-        {matches.map((product) => {
-          const checked = pickedIds.has(product.id);
-          return (
-            <li key={product.id}>
-              <label
-                className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-none border px-3 py-2.5 text-sm transition-colors",
-                  checked
-                    ? "border-foreground/35 bg-secondary/30"
-                    : "border-foreground/15 bg-card hover:bg-secondary/20",
-                )}
-              >
-                <input
-                  type="checkbox"
-                  className={billItemCheckboxClass}
-                  checked={checked}
-                  onChange={() => onTogglePick(product.id)}
-                />
-                <span className="min-w-0">
-                  <span className="font-medium">{product.name}</span>
-                  <span className="text-muted-foreground"> · {product.sku}</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    {formatDecimal(product.current_stock, 2)} in stock
-                    {product.hsn_code ? ` · HSN ${product.hsn_code}` : ""}
-                  </span>
-                </span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
-      <div className={cn(billItemActionBarClass, "px-3 pb-2")} aria-live="polite">
-        <div
-          className={cn(
-            "flex w-full flex-wrap items-center justify-between gap-2 transition-opacity duration-150",
-            pickCount === 0 && "pointer-events-none opacity-0",
-          )}
-          aria-hidden={pickCount === 0}
-        >
-          <span className="text-sm text-muted-foreground">
-            {pickCount} product{pickCount === 1 ? "" : "s"} to add
-          </span>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              onClick={onClearPick}
-            >
-              Deselect all
-            </button>
-            <Button type="button" size="sm" onClick={onAdd}>
-              Add to bill
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function CustomerResults({
   query,
   matches,
   searching,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   onSelect,
   onAddCustomer,
 }: {
   query: string;
   matches: Customer[];
   searching: boolean;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
   onSelect: (customer: Customer) => void;
   onAddCustomer: () => void;
 }) {
+  const onScroll = usePopoverLoadMore(hasMore, loadingMore, onLoadMore);
   if (!query) {
     return null;
   }
@@ -887,19 +804,22 @@ function CustomerResults({
     );
   }
   return (
-    <ul className="max-h-64 overflow-y-auto">
-      {matches.map((customer) => (
-        <li key={customer.id}>
-          <button
-            type="button"
-            onClick={() => onSelect(customer)}
-            className="w-full rounded-none px-2 py-1.5 text-left text-sm hover:bg-muted"
-          >
-            {customerLabel(customer)}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div className="max-h-64 overflow-y-auto" onScroll={onScroll}>
+      <ul>
+        {matches.map((customer) => (
+          <li key={customer.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(customer)}
+              className="w-full rounded-none px-2 py-1.5 text-left text-sm hover:bg-muted"
+            >
+              {customerLabel(customer)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <PopoverSearchFooter hasMore={hasMore} loadingMore={loadingMore} />
+    </div>
   );
 }
 

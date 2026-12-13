@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import {
   getProduct,
@@ -9,7 +9,10 @@ import {
   listTags,
   listUnits,
 } from "@/features/inventory/api/inventory.api";
+import { nextProductListPage } from "@/lib/utils/infinite-query";
 import type { ProductListQuery } from "@/features/inventory/schemas/product";
+
+const PRODUCT_SEARCH_PAGE_SIZE = 20;
 
 export function useProductList(
   query: ProductListQuery,
@@ -20,6 +23,29 @@ export function useProductList(
     queryFn: ({ signal }) => listProducts(query, signal),
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
+  });
+}
+
+export function useInfiniteProductSearch(search: string) {
+  const cleaned = search.trim();
+  return useInfiniteQuery({
+    queryKey: ["inventory", "products", "search", cleaned],
+    queryFn: ({ pageParam, signal }) =>
+      listProducts(
+        {
+          page: pageParam,
+          page_size: PRODUCT_SEARCH_PAGE_SIZE,
+          status: "active",
+          sort_by: "name",
+          sort_order: "asc",
+          search: cleaned,
+        },
+        signal,
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => nextProductListPage(lastPage.meta),
+    enabled: cleaned.length > 0,
+    placeholderData: keepPreviousData,
   });
 }
 

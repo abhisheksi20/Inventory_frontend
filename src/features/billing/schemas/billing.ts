@@ -33,8 +33,15 @@ export const customerSchema = z.object({
   outstanding: money,
 });
 
+export const listPageMetaSchema = z.object({
+  offset: z.number().int(),
+  limit: z.number().int(),
+  total: z.number().int(),
+});
+
 export const customerListSchema = z.object({
   data: z.array(customerSchema),
+  meta: listPageMetaSchema.optional(),
 });
 
 export const billLineSchema = z.object({
@@ -109,7 +116,10 @@ export const billListSchema = z.object({
 });
 
 export const supplierSchema = customerSchema.omit({ outstanding: true });
-export const supplierListSchema = z.object({ data: z.array(supplierSchema) });
+export const supplierListSchema = z.object({
+  data: z.array(supplierSchema),
+  meta: listPageMetaSchema.optional(),
+});
 
 export const purchaseLineSchema = z.object({
   id: identifier,
@@ -225,6 +235,7 @@ export type CustomerList = z.infer<typeof customerListSchema>;
 export type Bill = z.infer<typeof billSchema>;
 export type BillList = z.infer<typeof billListSchema>;
 export type Supplier = z.infer<typeof supplierSchema>;
+export type SupplierList = z.infer<typeof supplierListSchema>;
 export type Purchase = z.infer<typeof purchaseSchema>;
 export type PurchaseList = z.infer<typeof purchaseListSchema>;
 export type DayBook = z.infer<typeof dayBookSchema>;

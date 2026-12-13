@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { ResetFiltersButton } from "@/components/ui/reset-filters-button";
 import { CardsSkeleton } from "@/components/ui/skeleton";
 import { getDayBook, getGstSummary } from "@/features/billing/api/billing.api";
+import { DayBookCharts } from "@/features/billing/components/reports/day-book-charts";
+import { GstSummaryCharts } from "@/features/billing/components/reports/gst-summary-charts";
 import { formatDecimal } from "@/features/inventory/utils/decimal";
 
 function todayInIst() {
@@ -65,6 +67,7 @@ export function Reports() {
         {day.isPending ? <CardsSkeleton label="Loading day book" /> : null}
         {day.data ? (
           <>
+            <DayBookCharts data={day.data} />
             <ul className="grid gap-2 text-sm">
               {day.data.bills.map((bill) => (
                 <li key={bill.id}>
@@ -105,11 +108,14 @@ export function Reports() {
         </div>
         {gst.isPending ? <CardsSkeleton label="Loading GST summary" /> : null}
         {gst.data ? (
-          <p className="text-sm">
+          <>
+            <GstSummaryCharts data={gst.data} />
+            <p className="text-sm">
             Taxable {formatDecimal(gst.data.taxable, 2)} · CGST {formatDecimal(gst.data.cgst, 2)} · SGST{" "}
             {formatDecimal(gst.data.sgst, 2)} · IGST {formatDecimal(gst.data.igst, 2)} · Total{" "}
             {formatDecimal(gst.data.grand_total, 2)}
           </p>
+          </>
         ) : null}
       </section>
     </div>

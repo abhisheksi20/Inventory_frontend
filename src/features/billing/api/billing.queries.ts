@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import {
   type BillDraftPayload,
@@ -14,7 +14,10 @@ import {
   getSupplier,
   previewBill,
   searchCustomers,
+  searchSuppliers,
 } from "@/features/billing/api/billing.api";
+
+const SEARCH_PAGE_SIZE = 20;
 
 export function useGstRates() {
   return useQuery({
@@ -61,11 +64,49 @@ export function useSupplier(supplierId: string) {
 
 export function useCustomerSearch(query: string) {
   const cleaned = query.trim();
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["billing", "customers", "search", cleaned],
-    queryFn: ({ signal }) => searchCustomers(cleaned, signal),
+    queryFn: ({ pageParam, signal }) =>
+      searchCustomers(cleaned, { offset: pageParam, limit: SEARCH_PAGE_SIZE }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      const meta = lastPage.meta;
+      if (!meta) {
+        return undefined;
+      }
+      const next = meta.offset + lastPage.data.length;
+      if (next >= meta.total) {
+        return undefined;
+      }
+      return next;
+    },
     enabled: cleaned.length > 0,
     retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSupplierSearch(query: string) {
+  const cleaned = query.trim();
+  return useInfiniteQuery({
+    queryKey: ["billing", "suppliers", "search", cleaned],
+    queryFn: ({ pageParam, signal }) =>
+      searchSuppliers(cleaned, { offset: pageParam, limit: SEARCH_PAGE_SIZE }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      const meta = lastPage.meta;
+      if (!meta) {
+        return undefined;
+      }
+      const next = meta.offset + lastPage.data.length;
+      if (next >= meta.total) {
+        return undefined;
+      }
+      return next;
+    },
+    enabled: cleaned.length > 0,
+    retry: false,
+    placeholderData: keepPreviousData,
   });
 }
 
