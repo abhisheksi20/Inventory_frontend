@@ -23,6 +23,7 @@ export function SettingsForm() {
     mutationFn: saveProfile,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["billing", "profile"] });
+      await queryClient.invalidateQueries({ queryKey: ["billing", "gst-rates"] });
     },
   });
   const addRate = useMutation({
@@ -42,6 +43,7 @@ export function SettingsForm() {
       address: String(form.get("address") ?? ""),
       state: String(form.get("state") ?? ""),
       phone: String(form.get("phone") ?? ""),
+      country_code: String(form.get("country_code") ?? "IN"),
       gstin: String(form.get("gstin") ?? ""),
       invoice_prefix: String(form.get("invoice_prefix") ?? "") || "INV",
       terms: String(form.get("terms") ?? ""),
@@ -95,6 +97,16 @@ export function SettingsForm() {
             <Input name="phone" defaultValue={seller?.phone ?? ""} />
           </label>
           <label className={fieldClass}>
+            Country
+            <select
+              name="country_code"
+              className="h-8 w-full rounded-none border border-input bg-card px-2 text-sm"
+              defaultValue={seller?.country_code ?? "IN"}
+            >
+              <option value="IN">India (IN)</option>
+            </select>
+          </label>
+          <label className={fieldClass}>
             GSTIN
             <Input name="gstin" defaultValue={seller?.gstin ?? ""} maxLength={15} />
           </label>
@@ -141,6 +153,10 @@ export function SettingsForm() {
         }}
       >
         <h2 className="text-lg font-semibold">GST rates</h2>
+        <p className="text-sm text-muted-foreground">
+          Loaded from the database for your country when empty. Products and bills use these
+          percents.
+        </p>
         <ul className="grid gap-1 text-sm">
           {(rates.data?.data ?? []).map((rate) => (
             <li key={rate.id}>{rate.percent}%</li>

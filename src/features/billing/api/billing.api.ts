@@ -70,10 +70,29 @@ export async function searchCustomers(query: string, signal?: AbortSignal): Prom
   );
 }
 
+export async function getCustomer(customerId: string): Promise<Customer> {
+  return parse(
+    customerSchema,
+    await apiGet(`/api/v1/billing/customers/${customerId}`),
+    "Customer",
+  );
+}
+
 export async function addCustomer(
   body: Omit<Customer, "id" | "outstanding">,
 ): Promise<Customer> {
   return parse(customerSchema, await apiPost("/api/v1/billing/customers", body), "Customer");
+}
+
+export async function updateCustomer(
+  customerId: string,
+  body: Omit<Customer, "id" | "outstanding">,
+): Promise<Customer> {
+  return parse(
+    customerSchema,
+    await apiPut(`/api/v1/billing/customers/${customerId}`, body),
+    "Customer",
+  );
 }
 
 export async function listBills(
@@ -174,8 +193,27 @@ export async function searchSuppliers(
   );
 }
 
+export async function getSupplier(supplierId: string): Promise<Supplier> {
+  return parse(
+    supplierSchema,
+    await apiGet(`/api/v1/billing/suppliers/${supplierId}`),
+    "Supplier",
+  );
+}
+
 export async function addSupplier(body: Omit<Supplier, "id">): Promise<Supplier> {
   return parse(supplierSchema, await apiPost("/api/v1/billing/suppliers", body), "Supplier");
+}
+
+export async function updateSupplier(
+  supplierId: string,
+  body: Omit<Supplier, "id">,
+): Promise<Supplier> {
+  return parse(
+    supplierSchema,
+    await apiPut(`/api/v1/billing/suppliers/${supplierId}`, body),
+    "Supplier",
+  );
 }
 
 export async function listPurchases(): Promise<PurchaseList> {

@@ -1,9 +1,9 @@
 "use client";
 
-import { UserPlus } from "lucide-react";
+import { Pencil, UserPlus } from "lucide-react";
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -13,14 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { listSuppliers } from "@/features/billing/api/billing.api";
-import { useQuery } from "@tanstack/react-query";
+import { useSuppliers } from "@/features/billing/api/billing.queries";
 
 export function SupplierList() {
-  const suppliers = useQuery({
-    queryKey: ["billing", "suppliers"],
-    queryFn: listSuppliers,
-  });
+  const suppliers = useSuppliers();
   const rows = suppliers.data?.data ?? [];
 
   return (
@@ -51,16 +47,33 @@ export function SupplierList() {
                 <TableHead>Name</TableHead>
                 <TableHead>Phone</TableHead>
                 <TableHead>State</TableHead>
+                <TableHead>Address</TableHead>
                 <TableHead>GSTIN</TableHead>
+                <TableHead className="w-24 text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((supplier) => (
                 <TableRow key={supplier.id}>
-                  <TableCell className="font-medium">{supplier.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/suppliers/${supplier.id}`} className="hover:text-brand-blue">
+                      {supplier.name}
+                    </Link>
+                  </TableCell>
                   <TableCell>{supplier.phone || "—"}</TableCell>
                   <TableCell>{supplier.state || "—"}</TableCell>
+                  <TableCell className="whitespace-normal">{supplier.address || "—"}</TableCell>
                   <TableCell>{supplier.gstin || "—"}</TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/suppliers/${supplier.id}`}>
+                        <Pencil />
+                        Edit
+                      </Link>
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

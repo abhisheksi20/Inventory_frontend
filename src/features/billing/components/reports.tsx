@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { ResetFiltersButton } from "@/components/ui/reset-filters-button";
@@ -15,17 +15,26 @@ function todayInIst() {
 }
 
 export function Reports() {
-  const today = todayInIst();
-  const month = today.slice(0, 7);
-  const [date, setDate] = useState(today);
-  const [gstMonth, setGstMonth] = useState(month);
+  const [today, setToday] = useState("");
+  const [date, setDate] = useState("");
+  const [gstMonth, setGstMonth] = useState("");
+
+  useEffect(() => {
+    const day = todayInIst();
+    setToday(day);
+    setDate((current) => current || day);
+    setGstMonth((current) => current || day.slice(0, 7));
+  }, []);
+
   const day = useQuery({
     queryKey: ["billing", "reports", "day", date],
     queryFn: () => getDayBook(date),
+    enabled: date.length > 0,
   });
   const gst = useQuery({
     queryKey: ["billing", "reports", "gst", gstMonth],
     queryFn: () => getGstSummary(gstMonth),
+    enabled: gstMonth.length > 0,
   });
 
   return (
@@ -47,7 +56,10 @@ export function Reports() {
               onChange={(event) => setDate(event.target.value)}
               className="w-40"
             />
-            <ResetFiltersButton onReset={() => setDate(todayInIst())} disabled={date === today} />
+            <ResetFiltersButton
+              onReset={() => setDate(todayInIst())}
+              disabled={!today || date === today}
+            />
           </div>
         </div>
         {day.isPending ? <CardsSkeleton label="Loading day book" /> : null}
@@ -87,7 +99,7 @@ export function Reports() {
             />
             <ResetFiltersButton
               onReset={() => setGstMonth(todayInIst().slice(0, 7))}
-              disabled={gstMonth === month}
+              disabled={!today || gstMonth === today.slice(0, 7)}
             />
           </div>
         </div>

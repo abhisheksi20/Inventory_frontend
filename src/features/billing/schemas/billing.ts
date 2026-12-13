@@ -8,6 +8,7 @@ export const sellerProfileSchema = z.object({
   address: z.string(),
   state: z.string(),
   phone: z.string(),
+  country_code: z.string(),
   gstin: z.string(),
   invoice_prefix: z.string(),
   terms: z.string(),

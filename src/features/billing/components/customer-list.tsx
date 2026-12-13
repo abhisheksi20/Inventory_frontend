@@ -1,9 +1,9 @@
 "use client";
 
-import { UserPlus } from "lucide-react";
+import { Pencil, UserPlus } from "lucide-react";
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -51,17 +51,32 @@ export function CustomerList() {
                 <TableHead>Address</TableHead>
                 <TableHead>GSTIN</TableHead>
                 <TableHead className="text-right">Due</TableHead>
+                <TableHead className="w-24 text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((customer) => (
                 <TableRow key={customer.id}>
-                  <TableCell className="font-medium">{customer.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/customers/${customer.id}`} className="hover:text-brand-blue">
+                      {customer.name}
+                    </Link>
+                  </TableCell>
                   <TableCell>{customer.phone || "—"}</TableCell>
                   <TableCell>{customer.state || "—"}</TableCell>
                   <TableCell className="whitespace-normal">{customer.address || "—"}</TableCell>
                   <TableCell>{customer.gstin || "—"}</TableCell>
                   <TableCell className="text-right">{formatDecimal(customer.outstanding, 2)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/customers/${customer.id}`}>
+                        <Pencil />
+                        Edit
+                      </Link>
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -9,14 +9,21 @@ import { FormEvent, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormSkeleton } from "@/components/ui/skeleton";
-import { addCustomer } from "@/features/billing/api/billing.api";
+import { addCustomer, updateCustomer } from "@/features/billing/api/billing.api";
 import type { Customer } from "@/features/billing/schemas/billing";
 import { returnToWithCustomer, safeReturnTo } from "@/features/billing/utils/return-to";
 import { ApiError } from "@/lib/api-client/client";
 
 const fieldClass = "grid gap-1.5 text-sm";
 
-export function CustomerForm() {
+type CustomerFormProps = {
+  customer?: Customer;
+};
+
+export function CustomerForm({ customer }: CustomerFormProps = {}) {
+  if (customer) {
+    return <CustomerFormInner customer={customer} />;
+  }
   return (
     <Suspense fallback={<FormSkeleton label="Loading customer form" />}>
       <CustomerFormInner />
@@ -24,21 +31,28 @@ export function CustomerForm() {
   );
 }
 
-function CustomerFormInner() {
+function CustomerFormInner({ customer }: CustomerFormProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const returnTo = safeReturnTo(searchParams.get("returnTo"));
+  const editing = customer !== undefined;
+  const returnTo = editing ? null : safeReturnTo(searchParams.get("returnTo"));
   const defaultName = searchParams.get("name") ?? "";
   const backHref = returnTo ?? "/customers";
   const backLabel = returnTo?.startsWith("/bills") ? "Back to bill" : "Customers";
 
   const save = useMutation({
-    mutationFn: addCustomer,
-    onSuccess: async (customer: Customer) => {
+    mutationFn: (body: Omit<Customer, "id" | "outstanding">) =>
+      editing ? updateCustomer(customer.id, body) : addCustomer(body),
+    onSuccess: async (saved: Customer) => {
       await queryClient.invalidateQueries({ queryKey: ["billing", "customers"] });
+      if (editing) {
+        await queryClient.invalidateQueries({ queryKey: ["billing", "customers", saved.id] });
+        router.push("/customers");
+        return;
+      }
       if (returnTo) {
-        router.push(returnToWithCustomer(returnTo, customer.id));
+        router.push(returnToWithCustomer(returnTo, saved.id));
         return;
       }
       router.push("/customers");
@@ -64,9 +78,13 @@ function CustomerFormInner() {
         {backLabel}
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Add customer</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {editing ? "Edit customer" : "Add customer"}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Name is required. Phone, state, and address help when you search on a bill.
+          {editing
+            ? "Changes apply to new bills. Approved bills keep the details copied at approval."
+            : "Name is required. Phone, state, and address help when you search on a bill."}
         </p>
       </div>
       <form
@@ -75,32 +93,37 @@ function CustomerFormInner() {
       >
         <label className={fieldClass}>
           Name
-          <Input name="name" required defaultValue={defaultName} key={defaultName || "empty-name"} />
+          <Input
+            name="name"
+            required
+            defaultValue={customer?.name ?? defaultName}
+            key={customer?.id ?? (defaultName || "empty-name")}
+          />
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={fieldClass}>
             Phone
-            <Input name="phone" />
+            <Input name="phone" defaultValue={customer?.phone ?? ""} />
           </label>
           <label className={fieldClass}>
             State
-            <Input name="state" />
+            <Input name="state" defaultValue={customer?.state ?? ""} />
           </label>
         </div>
         <label className={fieldClass}>
           Address
-          <Input name="address" />
+          <Input name="address" defaultValue={customer?.address ?? ""} />
         </label>
         <label className={fieldClass}>
           GSTIN
-          <Input name="gstin" maxLength={15} />
+          <Input name="gstin" maxLength={15} defaultValue={customer?.gstin ?? ""} />
         </label>
         {save.error instanceof ApiError ? (
           <p className="text-sm text-destructive">{save.error.message}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={save.isPending}>
-            Save customer
+            {editing ? "Save changes" : "Save customer"}
           </Button>
         </div>
       </form>

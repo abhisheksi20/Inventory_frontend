@@ -5,10 +5,13 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   type BillDraftPayload,
   getBill,
+  getCustomer,
   getProfile,
   listBills,
   listCustomers,
   listGstRates,
+  listSuppliers,
+  getSupplier,
   previewBill,
   searchCustomers,
 } from "@/features/billing/api/billing.api";
@@ -32,6 +35,27 @@ export function useCustomers() {
   return useQuery({
     queryKey: ["billing", "customers"],
     queryFn: listCustomers,
+  });
+}
+
+export function useCustomer(customerId: string) {
+  return useQuery({
+    queryKey: ["billing", "customers", customerId],
+    queryFn: () => getCustomer(customerId),
+  });
+}
+
+export function useSuppliers() {
+  return useQuery({
+    queryKey: ["billing", "suppliers"],
+    queryFn: listSuppliers,
+  });
+}
+
+export function useSupplier(supplierId: string) {
+  return useQuery({
+    queryKey: ["billing", "suppliers", supplierId],
+    queryFn: () => getSupplier(supplierId),
   });
 }
 
