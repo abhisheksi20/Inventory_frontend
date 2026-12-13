@@ -89,7 +89,7 @@ function FormSkeleton({
 
 function CardsSkeleton({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-4" aria-busy="true" role="status" aria-label={label}>
+    <div className="grid w-full gap-4" aria-busy="true" role="status" aria-label={label}>
       <span className="sr-only">{label}</span>
       <Skeleton className="h-8 w-36" />
       <Skeleton className="h-28 w-full rounded-none" />

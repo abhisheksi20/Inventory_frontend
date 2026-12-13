@@ -15,7 +15,7 @@ export function PurchaseList() {
   });
 
   return (
-    <div className="mx-auto grid w-full max-w-4xl gap-5">
+    <div className="grid w-full gap-5">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Purchases</h1>

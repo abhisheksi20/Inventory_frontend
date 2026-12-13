@@ -29,7 +29,7 @@ export function Reports() {
   });
 
   return (
-    <div className="mx-auto grid w-full max-w-4xl gap-5">
+    <div className="grid w-full gap-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
         <p className="text-sm text-muted-foreground">

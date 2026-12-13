@@ -58,7 +58,7 @@ export function SettingsForm() {
 
   const seller = profile.data;
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-6">
+    <div className="grid w-full gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Configuration</h1>
         <p className="text-sm text-muted-foreground">

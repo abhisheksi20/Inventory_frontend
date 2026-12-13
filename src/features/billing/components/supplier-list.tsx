@@ -24,7 +24,7 @@ export function SupplierList() {
   const rows = suppliers.data?.data ?? [];
 
   return (
-    <section className="mx-auto grid w-full max-w-5xl gap-5">
+    <section className="grid w-full gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Suppliers</h1>

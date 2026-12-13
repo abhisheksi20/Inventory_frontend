@@ -360,7 +360,7 @@ function BillDraft({ bill }: { bill: Bill | null }) {
 
   if (issued && saved) {
     return (
-      <div className="mx-auto grid w-full max-w-4xl gap-4">
+      <div className="grid w-full gap-4">
         <div className="flex items-center justify-between print:hidden">
           <Link href="/bills" className="text-sm font-medium">
             Bills
@@ -401,7 +401,7 @@ function BillDraft({ bill }: { bill: Bill | null }) {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-5">
+    <div className="grid w-full gap-5">
       <div>
         <Link href="/bills" className="text-sm font-medium">
           Bills

@@ -37,7 +37,7 @@ export function StockCount({ productId }: { productId: string }) {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-3 rounded-none border border-border bg-card p-5 shadow-md">
+    <section className="grid w-full gap-3 rounded-none border border-border bg-card p-5 shadow-md">
       <h2 className="text-base font-semibold">Stock count</h2>
       <p className="text-sm text-muted-foreground">
         Enter the quantity on the shelf. The difference is saved as an adjustment.

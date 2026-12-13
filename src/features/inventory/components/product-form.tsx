@@ -209,7 +209,7 @@ export function ProductForm({ product }: { product?: Product }) {
   return (
     <form
       onSubmit={onSubmit}
-      className="mx-auto flex w-full max-w-6xl flex-col gap-5 rounded-none border border-border bg-card p-6 shadow-md"
+      className="flex w-full flex-col gap-5 rounded-none border border-border bg-card p-6 shadow-md"
     >
       <Link
         href="/inventory"

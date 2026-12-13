@@ -37,7 +37,7 @@ export function SupplierForm() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-5">
+    <div className="grid w-full gap-5">
       <Link href="/suppliers" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium">
         <ArrowLeft className="size-4" />
         Suppliers

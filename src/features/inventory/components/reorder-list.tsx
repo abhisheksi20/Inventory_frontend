@@ -14,7 +14,7 @@ export function ReorderList() {
   });
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-5">
+    <div className="grid w-full gap-5">
       <div>
         <Link href="/inventory" className="text-sm font-medium">
           Inventory

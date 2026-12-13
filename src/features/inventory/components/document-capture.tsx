@@ -100,7 +100,7 @@ export function DocumentCapture() {
   }
 
   return (
-    <form onSubmit={onSave} className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <form onSubmit={onSave} className="flex w-full flex-col gap-5">
       <div>
         <Link href="/inventory" className="text-sm text-muted-foreground">
           Back

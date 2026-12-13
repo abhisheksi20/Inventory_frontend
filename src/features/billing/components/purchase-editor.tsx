@@ -131,7 +131,7 @@ function PurchaseDraft({ purchase }: { purchase: Purchase | null }) {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-5">
+    <div className="grid w-full gap-5">
       <div>
         <Link href="/purchases" className="text-sm font-medium">
           Purchases
